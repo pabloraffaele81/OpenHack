@@ -950,7 +950,7 @@ export function Onboarding({
                         setPath(event.target.value);
                         setListing(undefined);
                       }}
-                      placeholder="/path/to/your/project"
+                      placeholder="/path/to/your/project or https://github.com/owner/repo"
                       autoComplete="off"
                       spellCheck={false}
                       autoFocus

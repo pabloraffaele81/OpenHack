@@ -25,6 +25,7 @@ export function accountEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.OPENHACK_ACCOUNT?.trim() === "1";
 }
 import type { ChatAsk } from "../shared/chat";
+import { prepareScanPath } from "./git-source";
 import { atomicJson, dataHome, isMissing, privateDirectory, processLock, readRegular, regularDirectory } from "./files";
 
 export interface WorkspaceOptions {
@@ -396,7 +397,9 @@ export class LocalWorkspace {
     return {...finding, ...stateFor(findingId, triage), key: `${scanId}:${findingId}`, scanId, project: report.project, root: report.root};
   }
   async startScan(input: StartScanInput): Promise<Report> {
-    const valid = startScanSchema.parse(input);
+    const parsed = startScanSchema.parse(input);
+    // A Git URL is cloned (or refreshed) first, outside the workspace lock: a clone can take minutes.
+    const valid = {...parsed, path: await prepareScanPath(this.home, parsed.path)};
     return this.exclusive(async () => {
       if (this.closing) throw new Error("The scanner is shutting down.");
       const root = await realpath(resolve(valid.path)).catch((error: NodeJS.ErrnoException) => {
