@@ -92,6 +92,14 @@ function errorStatus(error: Error): number {
   return 500;
 }
 
+function basicAuthOk(header: string | null, password: string): boolean {
+  if (!header?.startsWith("Basic ")) return false;
+  const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+  const supplied = Buffer.from(decoded.slice(decoded.indexOf(":") + 1));
+  const expected = Buffer.from(password);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
 function defaultWebDir(): string {
   const bundled = resolve(import.meta.dir, "web");
   return existsSync(bundled) ? bundled : resolve(import.meta.dir, "../../dist/web");
@@ -113,13 +121,21 @@ export function startDashboard(options: DashboardOptions): Bun.Server<void> {
   let shutdownRequested = false;
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid dashboard port.");
 
+  const hostname = process.env.OPENHACK_HOST ?? "127.0.0.1";
+  if (!["127.0.0.1", "localhost", "::1"].includes(hostname) && !process.env.OPENHACK_PASSWORD) {
+    throw new Error("Set OPENHACK_PASSWORD before exposing the dashboard on a public address.");
+  }
   return Bun.serve<void>({
-    hostname: "127.0.0.1",
+    hostname,
     port,
     maxRequestBodySize: 64 * 1024,
     async fetch(request, server) {
       const headers = new Headers({ ...securityHeaders, "Cache-Control": "no-store" });
       const json = (value: unknown, status = 200) => Response.json(value, { status, headers });
+      const password = process.env.OPENHACK_PASSWORD;
+      if (password && !basicAuthOk(request.headers.get("authorization"), password)) {
+        return new Response("Authentication required.", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="OpenHack"' } });
+      }
       const requestError = localRequestError(request, server.port!, devOrigins);
       if (requestError) return json({ error: requestError }, 403);
       const origin = request.headers.get("origin");
