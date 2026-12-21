@@ -1,6 +1,9 @@
 /** Only the dashboard served by this loopback process may issue browser requests. */
 export function localRequestError(request: Request, port: number, devOrigins: readonly string[] = []): string | undefined {
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  // Hosted deployments (e.g. Railway) list their public hostnames explicitly.
+  const publicHosts = (process.env.OPENHACK_ALLOWED_HOSTS ?? "").split(",").map(h => h.trim().toLowerCase()).filter(Boolean);
+  for (const h of publicHosts) hosts.add(h);
   if (port === 80) {
     hosts.add("127.0.0.1");
     hosts.add("localhost");
@@ -9,7 +12,7 @@ export function localRequestError(request: Request, port: number, devOrigins: re
   if (!hosts.has(host.toLowerCase())) return "This dashboard only accepts requests addressed to localhost.";
 
   const origin = request.headers.get("origin");
-  if (origin && ![...hosts].some(value => origin === `http://${value}`) && !devOrigins.includes(origin)) {
+  if (origin && ![...hosts].some(value => origin === `http://${value}` || (publicHosts.includes(value) && origin === `https://${value}`)) && !devOrigins.includes(origin)) {
     return "Requests from another website are not allowed.";
   }
   if (request.headers.get("sec-fetch-site") === "cross-site" && !(origin && devOrigins.includes(origin))) {

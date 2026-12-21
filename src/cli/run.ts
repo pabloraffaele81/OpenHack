@@ -44,7 +44,7 @@ export async function runCli(args: string[], injectedWorkspace?: LocalWorkspace)
   }
   if (command === "dashboard") {
     const settings = await workspace.getConfiguration();
-    const port = z.coerce.number().int().min(1).max(65535).parse(values.port ?? settings.port);
+    const port = z.coerce.number().int().min(1).max(65535).parse(values.port ?? process.env.PORT ?? settings.port);
     const action = positionals[1];
     if (action !== "status" && action !== "stop") await prepare();
     if (action === "start") {
