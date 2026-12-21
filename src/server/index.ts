@@ -121,8 +121,12 @@ export function startDashboard(options: DashboardOptions): Bun.Server<void> {
   let shutdownRequested = false;
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("Invalid dashboard port.");
 
+  const hostname = process.env.OPENHACK_HOST ?? "127.0.0.1";
+  if (!["127.0.0.1", "localhost", "::1"].includes(hostname) && !process.env.OPENHACK_PASSWORD) {
+    throw new Error("Set OPENHACK_PASSWORD before exposing the dashboard on a public address.");
+  }
   return Bun.serve<void>({
-    hostname: process.env.OPENHACK_HOST ?? "127.0.0.1",
+    hostname,
     port,
     maxRequestBodySize: 64 * 1024,
     async fetch(request, server) {
