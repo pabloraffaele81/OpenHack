@@ -15,7 +15,9 @@ export function localRequestError(request: Request, port: number, devOrigins: re
   if (origin && ![...hosts].some(value => origin === `http://${value}` || (publicHosts.includes(value) && origin === `https://${value}`)) && !devOrigins.includes(origin)) {
     return "Requests from another website are not allowed.";
   }
-  if (request.headers.get("sec-fetch-site") === "cross-site" && !(origin && devOrigins.includes(origin))) {
+  // Opening the dashboard from a link elsewhere (e.g. the Railway dashboard) is a top-level GET navigation; allow that, block everything else.
+  const navigation = request.method === "GET" && request.headers.get("sec-fetch-mode") === "navigate" && request.headers.get("sec-fetch-dest") === "document" && !new URL(request.url).pathname.startsWith("/api/");
+  if (request.headers.get("sec-fetch-site") === "cross-site" && !navigation && !(origin && devOrigins.includes(origin))) {
     return "Requests from another website are not allowed.";
   }
   return undefined;
