@@ -179,7 +179,7 @@ export function NewScanPage({ scans, onStarted, onCancel }: {
         value={selected === OTHER ? path : ""}
         onChange={(event) => { setPath(event.target.value); setChoice(OTHER); }}
         onFocus={() => { if (selected !== OTHER) setPath(""); setChoice(OTHER); }}
-        placeholder="/path/to/your/project"
+        placeholder="/path/to/your/project or https://github.com/owner/repo"
         autoComplete="off"
         spellCheck={false}
       />
@@ -206,7 +206,7 @@ export function NewScanPage({ scans, onStarted, onCancel }: {
             <div className="settings-card-header">
               <div>
                 <h2>Project</h2>
-                <p>{projects.length ? "Choose a project you have scanned before, or another folder. It's scanned on this machine." : "Choose the folder to scan. It's scanned on this machine."}</p>
+                <p>{projects.length ? "Choose a project you have scanned before, another folder, or an https Git repository URL. It's scanned on this machine." : "Choose the folder to scan, or paste an https Git repository URL to clone. It's scanned on this machine."}</p>
               </div>
             </div>
             {projects.length ? (
